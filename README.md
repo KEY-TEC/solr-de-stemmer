@@ -1,0 +1,1 @@
+# solr-de-stemmer
