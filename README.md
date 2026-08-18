@@ -41,7 +41,7 @@ Everything else is the unmodified upstream Solr image. See [`NOTICE`](./NOTICE).
 # and SOLR_MODULES because Solr 10 dropped <lib> auto-loading)
 services:
   solr:
-    image: keytec/solr-de-stemmer:10.0.0-sb3.1.1
+    image: ghcr.io/key-tec/solr-de-stemmer:10.0.0-sb3.1.1
     command: ["solr-foreground", "--user-managed"]
     environment:
       - SOLR_MODULES=extraction,langid,ltr,analysis-extras
@@ -67,19 +67,24 @@ Override the base image / Snowball release:
 docker build \
   --build-arg SOLR_IMAGE=solr:10.0.0 \
   --build-arg SNOWBALL_VERSION=3.1.1 \
-  -t keytec/solr-de-stemmer:10.0.0-sb3.1.1 .
+  -t ghcr.io/key-tec/solr-de-stemmer:10.0.0-sb3.1.1 .
 ```
 
-## Publishing (GitHub Actions → Docker Hub)
+## Publishing (GitHub Actions → GitHub Container Registry)
 
-`.github/workflows/publish.yml` builds, runs `verify.sh` as a gate, and pushes on
-`main` / tags. Set repo secrets:
+`.github/workflows/publish.yml` builds, runs `verify.sh` as a gate, and pushes to
+**ghcr.io** on `main` / tags. It uses the built-in `GITHUB_TOKEN` — **no secrets to
+configure**.
 
-- `DOCKERHUB_USERNAME`
-- `DOCKERHUB_TOKEN`
-
+Published image: `ghcr.io/key-tec/solr-de-stemmer`
 Tags: `<solr-version>-sb<snowball-version>` (e.g. `10.0.0-sb3.1.1`) plus the moving
 major tag (`10`).
+
+**One-time, to allow anonymous `docker pull`:** after the first successful run, set
+the package public — GitHub → org **KEY-TEC** → **Packages** → `solr-de-stemmer` →
+**Package settings** → **Change visibility** → **Public**. Then any host can pull it
+without authentication. If you keep it private, hosts must `docker login ghcr.io`
+first with a token that has `read:packages`.
 
 ## Maintenance
 
