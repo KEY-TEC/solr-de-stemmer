@@ -14,11 +14,8 @@ on:
         description: "Snowball release"
         default: "3.1.1"
 
-permissions:
-  contents: read
-  packages: write
-
 env:
+  IMAGE: keytec/solr-de-stemmer
   SOLR_IMAGE: ${{ github.event.inputs.solr_image || 'solr:10.0.0' }}
   SNOWBALL_VERSION: ${{ github.event.inputs.snowball_version || '3.1.1' }}
 
@@ -28,12 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # ghcr requires a lowercase owner (KEY-TEC -> key-tec)
-      - name: Image name & tags
-        id: m
+      - name: Derive tags
+        id: t
         run: |
-          owner="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
-          echo "image=ghcr.io/${owner}/solr-de-stemmer" >> "$GITHUB_OUTPUT"
           SOLR_VER="${SOLR_IMAGE#solr:}"
           echo "tag=${SOLR_VER}-sb${SNOWBALL_VERSION}" >> "$GITHUB_OUTPUT"
           echo "major=${SOLR_VER%%.*}" >> "$GITHUB_OUTPUT"
@@ -48,25 +42,22 @@ jobs:
           build-args: |
             SOLR_IMAGE=${{ env.SOLR_IMAGE }}
             SNOWBALL_VERSION=${{ env.SNOWBALL_VERSION }}
-          tags: ${{ steps.m.outputs.image }}:${{ steps.m.outputs.tag }}
+          tags: ${{ env.IMAGE }}:${{ steps.t.outputs.tag }}
 
       # Gate: fails the build if feminine stemming is not active.
       - name: Verify feminine stemming
-        run: bash scripts/verify.sh "${{ steps.m.outputs.image }}:${{ steps.m.outputs.tag }}"
+        run: bash scripts/verify.sh "${{ env.IMAGE }}:${{ steps.t.outputs.tag }}"
 
-      # No manual secrets: the built-in GITHUB_TOKEN can push to this repo's
-      # GitHub Container Registry namespace.
-      - name: Login to GHCR
+      - name: Login to Docker Hub
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Tag & push
         if: github.event_name != 'pull_request'
         run: |
-          docker tag "${{ steps.m.outputs.image }}:${{ steps.m.outputs.tag }}" "${{ steps.m.outputs.image }}:${{ steps.m.outputs.major }}"
-          docker push "${{ steps.m.outputs.image }}:${{ steps.m.outputs.tag }}"
-          docker push "${{ steps.m.outputs.image }}:${{ steps.m.outputs.major }}"
+          docker tag "${{ env.IMAGE }}:${{ steps.t.outputs.tag }}" "${{ env.IMAGE }}:${{ steps.t.outputs.major }}"
+          docker push "${{ env.IMAGE }}:${{ steps.t.outputs.tag }}"
+          docker push "${{ env.IMAGE }}:${{ steps.t.outputs.major }}"

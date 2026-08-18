@@ -41,7 +41,7 @@ Everything else is the unmodified upstream Solr image. See [`NOTICE`](./NOTICE).
 # and SOLR_MODULES because Solr 10 dropped <lib> auto-loading)
 services:
   solr:
-    image: ghcr.io/key-tec/solr-de-stemmer:10.0.0-sb3.1.1
+    image: keytec/solr-de-stemmer:10.0.0-sb3.1.1
     command: ["solr-foreground", "--user-managed"]
     environment:
       - SOLR_MODULES=extraction,langid,ltr,analysis-extras
@@ -67,7 +67,7 @@ Override the base image / Snowball release:
 docker build \
   --build-arg SOLR_IMAGE=solr:10.0.0 \
   --build-arg SNOWBALL_VERSION=3.1.1 \
-  -t ghcr.io/key-tec/solr-de-stemmer:10.0.0-sb3.1.1 .
+  -t keytec/solr-de-stemmer:10.0.0-sb3.1.1 .
 ```
 
 ## Maintenance
