@@ -1,0 +1,31 @@
+keytec/solr-de-stemmer
+======================
+
+This image is a derivative of the official Apache Solr Docker image.
+
+It replaces two classes inside the bundled Apache Lucene
+"lucene-analysis-common" JAR:
+
+  * org.tartarus.snowball.ext.GermanStemmer
+      Regenerated from the Snowball German stemmer, release 3.1.1
+      (https://snowballstem.org/), which adds feminine agent-noun stemming
+      (e.g. "Lehrerin" reduces to the stem of "Lehrer"). Generated with
+      Lucene's SnowballStemmer as the parent class so it fits Lucene's runtime.
+
+  * org.tartarus.snowball.SnowballProgram
+      Apache Lucene's own SnowballProgram source for the base image's Lucene
+      version, plus four additive helper methods (go_in_grouping,
+      go_in_grouping_b, go_out_grouping, go_out_grouping_b) required by the
+      Snowball 3.x German stemmer. No existing behaviour is changed; other
+      language stemmers are unaffected.
+
+Everything else in the image is the unmodified upstream Apache Solr image.
+
+Components and licenses
+-----------------------
+  * Apache Solr, Apache Lucene .......... Apache License 2.0
+  * Snowball stemmers ................... BSD 3-Clause License
+
+Apache Solr and Apache Lucene are trademarks of the Apache Software Foundation.
+This image is not endorsed by or affiliated with the Apache Software Foundation
+or the Snowball project.

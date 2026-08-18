@@ -1,0 +1,5 @@
+# Nothing is generated into the repo - the image is built entirely from source
+# inside the Dockerfile. Local scratch only:
+*.jar
+*.class
+/build/

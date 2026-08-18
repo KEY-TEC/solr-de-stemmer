@@ -1,0 +1,64 @@
+name: build-verify-publish
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      solr_image:
+        description: "Base Solr image"
+        default: "solr:10.0.0"
+      snowball_version:
+        description: "Snowball release"
+        default: "3.1.1"
+
+env:
+  IMAGE: keytec/solr-de-stemmer
+  SOLR_IMAGE: ${{ github.event.inputs.solr_image || 'solr:10.0.0' }}
+  SNOWBALL_VERSION: ${{ github.event.inputs.snowball_version || '3.1.1' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Derive tags
+        id: t
+        run: |
+          SOLR_VER="${SOLR_IMAGE#solr:}"
+          echo "tag=${SOLR_VER}-sb${SNOWBALL_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "major=${SOLR_VER%%.*}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build (load into local docker)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          build-args: |
+            SOLR_IMAGE=${{ env.SOLR_IMAGE }}
+            SNOWBALL_VERSION=${{ env.SNOWBALL_VERSION }}
+          tags: ${{ env.IMAGE }}:${{ steps.t.outputs.tag }}
+
+      # Gate: fails the build if feminine stemming is not active
+      # (e.g. after a Solr base-image bump that shifts the runtime).
+      - name: Verify feminine stemming
+        run: bash scripts/verify.sh "${{ env.IMAGE }}:${{ steps.t.outputs.tag }}"
+
+      - name: Login to Docker Hub
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Tag & push
+        if: github.event_name != 'pull_request'
+        run: |
+          docker tag "${{ env.IMAGE }}:${{ steps.t.outputs.tag }}" "${{ env.IMAGE }}:${{ steps.t.outputs.major }}"
+          docker push "${{ env.IMAGE }}:${{ steps.t.outputs.tag }}"
+          docker push "${{ env.IMAGE }}:${{ steps.t.outputs.major }}"
