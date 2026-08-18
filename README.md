@@ -70,22 +70,6 @@ docker build \
   -t ghcr.io/key-tec/solr-de-stemmer:10.0.0-sb3.1.1 .
 ```
 
-## Publishing (GitHub Actions → GitHub Container Registry)
-
-`.github/workflows/publish.yml` builds, runs `verify.sh` as a gate, and pushes to
-**ghcr.io** on `main` / tags. It uses the built-in `GITHUB_TOKEN` — **no secrets to
-configure**.
-
-Published image: `ghcr.io/key-tec/solr-de-stemmer`
-Tags: `<solr-version>-sb<snowball-version>` (e.g. `10.0.0-sb3.1.1`) plus the moving
-major tag (`10`).
-
-**One-time, to allow anonymous `docker pull`:** after the first successful run, set
-the package public — GitHub → org **KEY-TEC** → **Packages** → `solr-de-stemmer` →
-**Package settings** → **Change visibility** → **Public**. Then any host can pull it
-without authentication. If you keep it private, hosts must `docker login ghcr.io`
-first with a token that has `read:packages`.
-
 ## Maintenance
 
 On a Solr base-image bump, change `SOLR_IMAGE`, rebuild, and let `verify.sh` confirm
